@@ -1,0 +1,10 @@
+{
+    "epoch": 4.0,
+    "test_accuracy": 0.6473812423873325,
+    "test_loss": 0.6097403764724731,
+    "test_mean_margin": 0.35343772172927856,
+    "test_runtime": 29.7381,
+    "test_samples_per_second": 55.215,
+    "test_steps_per_second": 27.608,
+    "test_tie_rate": 0.014616321559074299
+}
