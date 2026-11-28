@@ -18,6 +18,7 @@ logs/
 calibration/
 images/
 results/
+runs/
 scripts/
 tests/
 local_models/

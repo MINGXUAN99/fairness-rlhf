@@ -161,6 +161,17 @@ def main():
         # TRL requires an eval dataloader. Sampling/evaluation is disabled; this
         # placeholder uses training prompts and never loads the held-out test set.
         eval_dataset=prompts.select(range(args.batch_size)))
+    if args.gradient_checkpointing:
+        # TRL 0.24 runs its own training loop. Its generation context toggles
+        # checkpointing on the wrapper, which only stores a boolean by default.
+        wrapper = trainer.accelerator.unwrap_model(trainer.model)
+        def enable_checkpointing():
+            policy.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        enable_checkpointing()
+        value.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        wrapper.is_gradient_checkpointing = True
+        wrapper.gradient_checkpointing_enable = enable_checkpointing
+        wrapper.gradient_checkpointing_disable = policy.gradient_checkpointing_disable
     trainer.train()
     shared._sumgrad_flush_cosine()
     final_policy = trainer.accelerator.unwrap_model(trainer.model).policy

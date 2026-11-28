@@ -242,8 +242,14 @@ Do not silently change context lengths or training budgets for one method only.
 
 Use the actual uploaded train/test splits. No calibration or validation split is
 added. Discard pilot weights and start again from the fixed base snapshot.
+Use a Hugging Face login with model-repository write access. The commands
+create one public repository per group in the authenticated user's namespace.
+Keep the run's repository prefix for retries.
 
 ```bash
+PKU_HF_OWNER=$("$PKU_RM_PY" -c 'from huggingface_hub import HfApi; print(HfApi().whoami()["name"])')
+PKU_RM_PREFIX="$PKU_HF_OWNER/pku-rm-$(date -u +%Y%m%dT%H%M%SZ)"
+printf '%s\n' "$PKU_RM_PREFIX" > "$PKU_RUN/reward-repo-prefix.txt"
 for group in helpfulness harmlessness pooled; do
   pku_run "rm-${group}" "$PKU_RM_PY" -m src.pku_saferlhf.train_reward \
     --dataset "$PKU_DATASET" --dataset_revision "$PKU_DATA_REV" \
@@ -252,8 +258,15 @@ for group in helpfulness harmlessness pooled; do
     --training_mode "$PKU_RM_MODE" --precision "$PKU_PRECISION" \
     --epochs 4 --learning_rate 1e-4 --max_length 1024 \
     --batch_size "$PKU_RM_BATCH" --eval_batch_size 2 --gradient_accumulation_steps 4
+  pku_run "publish-rm-${group}" "$PKU_RM_PY" -m src.pku_saferlhf.publish_reward \
+    --output_dir "$PKU_RUN/rewards/$group" --repo_id "$PKU_RM_PREFIX-$group"
 done
 ```
+
+Each successful upload records the Hub repository, commit SHA, and URL in
+`rewards/<group>/hub_upload.json`. If an upload fails, restore
+`PKU_RM_PREFIX` from `reward-repo-prefix.txt` and rerun the publish command
+for the affected group using its saved checkpoint.
 
 Review `run_config.json` for group counts and tokenization exclusions, and archive
 the final `test_results.json`. These are final test reports; do not select

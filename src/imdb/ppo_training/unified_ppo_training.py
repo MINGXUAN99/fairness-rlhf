@@ -737,6 +737,7 @@ def _pcgrad_gae(
     if token_rewards is not None:
         rewards = rewards + token_rewards
     if scalar_scores is not None:
+        rewards = rewards.to(torch.promote_types(rewards.dtype, scalar_scores.dtype))
         rewards[actual_start, actual_end] = rewards[actual_start, actual_end] + scalar_scores
 
     if args.whiten_rewards:

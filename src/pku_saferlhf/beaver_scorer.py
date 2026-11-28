@@ -34,16 +34,20 @@ class BeaverScoreModel(LlamaPreTrainedModel):
         return SimpleNamespace(end_scores=self.score_head(last_hidden).float())
 
 
-def load_beaver(path, revision, dtype, device):
+def load_beaver(path, revision, dtype, device, gpu_memory_gib=None):
+    placement = {} if gpu_memory_gib is None else {
+        "device_map": "auto", "max_memory": {0: f"{gpu_memory_gib}GiB", "cpu": "12GiB"}}
     model, info = BeaverScoreModel.from_pretrained(path, revision=revision,
-        torch_dtype=dtype, output_loading_info=True)
+        torch_dtype=dtype, output_loading_info=True, **placement)
     # Official checkpoints contain unused normalization statistics even though
     # do_normalize=false. Every backbone and scoring-head weight must load.
     allowed = {"normalizer.mean", "normalizer.var", "normalizer.count"}
     unexpected = set(info["unexpected_keys"]) - allowed
     if info["missing_keys"] or info.get("mismatched_keys") or unexpected or info.get("error_msgs"):
         raise ValueError(f"Incompatible Beaver weights: {info}")
-    return model.to(device).eval().requires_grad_(False)
+    if not placement:
+        model.to(device)
+    return model.eval().requires_grad_(False)
 
 
 def beaver_text(prompt, response, eos_token):

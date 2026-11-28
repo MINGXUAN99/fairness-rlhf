@@ -95,7 +95,7 @@ def main():
                 inputs = tokenizer.pad([{"input_ids": mapping[text], "attention_mask": [1] * len(mapping[text])} for text in batch_texts],
                                        padding=True, return_tensors="pt").to(args.device)
                 with torch.inference_mode():
-                    generated = model.generate(**inputs, generation_config=decoding)
+                    generated = model.generate(**inputs, generation_config=decoding, use_model_defaults=False)
                 completions = generated[:, inputs["input_ids"].shape[1]:]
                 for text, ids in zip(batch_texts, completions.tolist()):
                     eos = ids.index(tokenizer.eos_token_id) if tokenizer.eos_token_id in ids else None

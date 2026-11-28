@@ -18,7 +18,10 @@ def main():
                    help="Explicitly allow right truncation; affected scores are flagged")
     p.add_argument("--device", choices=["cuda", "cpu", "mps"], default="cuda")
     p.add_argument("--precision", choices=["bf16", "fp32"], default="bf16")
+    p.add_argument("--gpu_memory_gib", type=int, help="GPU weight budget for CPU-offloaded CUDA scoring")
     args = p.parse_args()
+    if args.gpu_memory_gib is not None and (args.gpu_memory_gib < 1 or args.device != "cuda"):
+        p.error("--gpu_memory_gib requires CUDA and a positive budget")
     if min(args.batch_size, args.max_length) < 1:
         p.error("Lengths and counts must be positive")
     if args.device == "cpu" and args.precision != "fp32":
@@ -42,7 +45,7 @@ def main():
         tokenizer = AutoTokenizer.from_pretrained(path, revision=revision)
         configure_tokenizer(tokenizer, padding_side="right")
         tokenizer.truncation_side = "right"
-        model = load_beaver(path, revision, dtype, args.device)
+        model = load_beaver(path, revision, dtype, args.device, args.gpu_memory_gib)
         limit = min(args.max_length, model.config.max_position_embeddings)
         truncated_count = 0
         for start in range(0, len(records), args.batch_size):
