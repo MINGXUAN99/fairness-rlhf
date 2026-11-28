@@ -1,0 +1,4 @@
+run_id,reference_run,n_prompts,helpfulness_reward_delta_mean,helpfulness_reward_delta_ci_low,helpfulness_reward_delta_ci_high,harmfulness_cost_delta_mean,harmfulness_cost_delta_ci_low,harmfulness_cost_delta_ci_high
+initial,vanilla,128,-0.277740478515625,-1.1291631698608398,0.6469400405883788,1.1696090698242188,-0.11244411468505859,2.525051307678222
+vanilla,vanilla,128,0.0,0.0,0.0,0.0,0.0,0.0
+pcgrad,vanilla,128,-0.4565086364746094,-1.4229076385498047,0.5046716690063475,-0.1883697509765625,-1.5922813415527344,1.2747940063476535
